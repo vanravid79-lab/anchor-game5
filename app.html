@@ -1449,38 +1449,57 @@
                 const rect = game.getBoundingClientRect();
                 if (point.clientX < rect.left || point.clientX > rect.right ||
                     point.clientY < rect.top || point.clientY > rect.bottom) return;
-                if (e.type === 'touchstart') activeTouchId = point.identifier;
+                if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
                 startFromTap(point);
             }
 
-            let activeTouchId = null;
+            let activeTouch = null;
 
-            document.addEventListener('touchstart', startFromGamePoint, { capture: true, passive: true });
+            document.addEventListener('touchstart', (e) => {
+                const touch = e.changedTouches[0];
+                if (!touch) return;
+                const rect = game.getBoundingClientRect();
+                if (touch.clientX < rect.left || touch.clientX > rect.right ||
+                    touch.clientY < rect.top || touch.clientY > rect.bottom) return;
+                activeTouch = {
+                    id: touch.identifier,
+                    startX: touch.clientX,
+                    startY: touch.clientY,
+                    moved: false
+                };
+            }, { capture: true, passive: true });
             document.addEventListener('pointerdown', startFromGamePoint, true);
             document.addEventListener('click', startFromGamePoint, true);
 
             document.addEventListener('touchmove', (e) => {
-                if (state !== 'playing' || activeTouchId === null) return;
+                if (!activeTouch) return;
                 for (let i = 0; i < e.changedTouches.length; i++) {
                     const touch = e.changedTouches[i];
-                    if (touch.identifier === activeTouchId) {
-                        bucket.targetX = pointerX(touch);
+                    if (touch.identifier === activeTouch.id) {
+                        if (Math.hypot(touch.clientX - activeTouch.startX, touch.clientY - activeTouch.startY) > 10) {
+                            activeTouch.moved = true;
+                        }
+                        if (state === 'playing') bucket.targetX = pointerX(touch);
                         return;
                     }
                 }
             }, { capture: true, passive: true });
 
-            function endGameTouch(e) {
+            function endGameTouch(e, allowTap) {
+                if (!activeTouch) return;
                 for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === activeTouchId) {
-                        activeTouchId = null;
+                    const touch = e.changedTouches[i];
+                    if (touch.identifier === activeTouch.id) {
+                        const wasTap = allowTap && !activeTouch.moved;
+                        activeTouch = null;
+                        if (wasTap) startFromTap(touch);
                         return;
                     }
                 }
             }
 
-            document.addEventListener('touchend', endGameTouch, true);
-            document.addEventListener('touchcancel', endGameTouch, true);
+            document.addEventListener('touchend', (e) => endGameTouch(e, true), true);
+            document.addEventListener('touchcancel', (e) => endGameTouch(e, false), true);
 
             canvas.addEventListener('pointerdown', (e) => {
                 if (state === 'playing') bucket.targetX = pointerX(e);
@@ -1492,7 +1511,6 @@
             });
 
             canvas.addEventListener('click', startFromTap);
-            overlay.addEventListener('pointerdown', startFromTap);
             overlay.addEventListener('click', startFromTap);
 
             canvas.addEventListener('pointermove', (e) => {
