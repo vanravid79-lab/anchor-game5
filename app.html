@@ -394,6 +394,26 @@
             letter-spacing: 0.14em;
         }
 
+        .catch-start-button {
+            padding: 11px 22px;
+            color: #fff;
+            font: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.42);
+            animation: catch-start-pulse 1.8s ease-in-out infinite;
+        }
+
+        .catch-start-button:active {
+            transform: scale(0.96);
+        }
+
+        .catch-start-button:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 4px;
+        }
+
         .catch-sub {
             max-width: 220px;
             font-size: 13px;
@@ -445,9 +465,21 @@
             }
         }
 
+        @keyframes catch-start-pulse {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.42);
+            }
+
+            50% {
+                box-shadow: 0 0 0 8px rgba(255, 255, 255, 0);
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
 
             .catch-finger,
+            .catch-start-button,
             .beer-collection-card.catch-pop,
             .beer-collection-count.count-pop {
                 animation: none;
@@ -582,7 +614,8 @@
 
                                 <div class="catch-overlay">
                                     <div class="catch-finger" aria-hidden="true">👆</div>
-                                    <div class="catch-title">TAP TO PLAY</div>
+                                    <button type="button" class="catch-title catch-start-button"
+                                        aria-label="Tap to start the game">TAP TO PLAY</button>
                                     <div class="catch-sub catch-sub-text">Drag to move the basket. Catch Anchor beer,
                                         avoid the bad cans (-1 heart). Ice slows you and costs 10 points!</div>
                                 </div>
